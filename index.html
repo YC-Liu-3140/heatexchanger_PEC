@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>PEC Solver GUI v2.0 (Web)</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: #0b0c10;
+            color: #c5c6c7;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #66fcf1;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #45a29e;
+            margin-bottom: 20px;
+        }
+
+        fieldset {
+            border: 1px solid #1f2833;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+        }
+
+        legend {
+            padding: 0 8px;
+            color: #66fcf1;
+            font-weight: bold;
+        }
+
+        label {
+            display: inline-block;
+            margin-bottom: 6px;
+        }
+
+        input[type="number"], select {
+            padding: 4px 6px;
+            border-radius: 4px;
+            border: 1px solid #1f2833;
+            background-color: #1f2833;
+            color: #c5c6c7;
+            width: 160px;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #66fcf1;
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 24px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .form-row > div {
+            min-width: 180px;
+        }
+
+        button {
+            padding: 8px 18px;
+            border-radius: 6px;
+            border: none;
+            background: linear-gradient(135deg, #45a29e, #66fcf1);
+            color: #0b0c10;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-block;
+            margin: 4px 0 12px;
+        }
+
+        button:hover {
+            filter: brightness(1.05);
+        }
+
+        pre {
+            background-color: #1f2833;
+            border-radius: 8px;
+            padding: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 360px;
+            overflow-y: auto;
+            border: 1px solid #0b0c10;
+        }
+
+        .note {
+            font-size: 12px;
+            color: #9ba3ae;
+            margin-top: 4px;
+        }
+
+        .warning {
+            color: #ffb366;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        a {
+            color: #66fcf1;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>PEC 數值解器 GUI v2.0</h1>
+    <div class="subtitle">Plain / Louver / Custom fin × FG / VG 法則（Web 版）</div>
+
+    <!-- 輸入設定 -->
+    <fieldset>
+        <legend>輸入設定</legend>
+
+        <div class="form-row">
+            <div>
+                <label for="re_ref">參考 Re_ref：</label><br>
+                <input type="number" id="re_ref" value="2000" step="1">
+            </div>
+
+            <div>
+                <label for="ref_surface">參考面：</label><br>
+                <select id="ref_surface">
+                    <option value="Plain fin">Plain fin</option>
+                    <option value="Louver fin">Louver fin</option>
+                    <option value="Custom">Custom</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="new_surface">新表面：</label><br>
+                <select id="new_surface">
+                    <option value="Plain fin">Plain fin</option>
+                    <option value="Louver fin">Louver fin</option>
+                    <option value="Custom">Custom</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="law">PEC 法則：</label><br>
+                <select id="law">
+                    <option value="FG-3">FG-3</option>
+                    <option value="FG-1a">FG-1a</option>
+                    <option value="FG-1b">FG-1b</option>
+                    <option value="VG-1">VG-1</option>
+                    <option value="VG-3">VG-3</option>
+                </select>
+            </div>
+        </div>
+        <div class="note">
+            FG-3：固定 N, L, Q → 最小 W ｜ FG-1a：固定 N, L, W → 最大 Q ｜ FG-1b：固定 N, L, W → 最小 ΔT<br>
+            VG-1：固定 m, Q, W → A_ref/A ｜ VG-3：固定 N, L, Q → 最小 W
+        </div>
+    </fieldset>
+
+    <!-- 自訂係數 -->
+    <fieldset id="custom_block" style="display: none;">
+        <legend>自訂 j(Re), f(Re) 係數</legend>
+        <div class="form-row">
+            <div>
+                <label for="j0">j0：</label><br>
+                <input type="number" id="j0" value="0" step="0.0000001">
+            </div>
+            <div>
+                <label for="j1">j1：</label><br>
+                <input type="number" id="j1" value="0" step="0.0001">
+            </div>
+            <div>
+                <label for="j2">j2：</label><br>
+                <input type="number" id="j2" value="0" step="0.0001">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div>
+                <label for="f0">f0：</label><br>
+                <input type="number" id="f0" value="0" step="0.0000001">
+            </div>
+            <div>
+                <label for="f1">f1：</label><br>
+                <input type="number" id="f1" value="0" step="0.0001">
+            </div>
+            <div>
+                <label for="f2">f2：</label><br>
+                <input type="number" id="f2" value="0" step="0.0001">
+            </div>
+        </div>
+
+        <div class="note">
+            使用形式：j(Re) = j0 + j1 / Re + j2 / Re²<br>
+           　　　　f(Re) = f0 + f1 / Re + f2 / Re²<br>
+            兩個面只共用一組 Custom 係數（跟你的 Python 版邏輯一致）。
+        </div>
+    </fieldset>
+
+    <!-- 按鈕 -->
+    <button id="calc_btn">開始計算</button>
+    <div class="warning" id="msg" style="display: none;"></div>
+
+    <!-- 結果顯示 -->
+    <fieldset>
+        <legend>計算結果</legend>
+        <pre id="result_area">尚未計算</pre>
+    </fieldset>
+
+    <div class="note">
+        使用方式：把這個檔案存成 <code>index.html</code>，放到 GitHub 專案根目錄，開啟 GitHub Pages 就能線上使用。<br>
+        （你原本的網址像：<code>https://你的帳號.github.io/你的repo/</code>）
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // Surface 結構 & 迴歸式（對應 Python 版本）
+    // ============================================================
+    function j_plain(Re) {
+        return 0.00482626 + 14.4216 / Re - 627.44798 / (Re * Re);
+    }
+
+    function f_plain(Re) {
+        return 0.02961772 + 38.410523 / Re + 6174.5523 / (Re * Re);
+    }
+
+    function j_louver(Re) {
+        return 0.0084715195 + 18.858621 / Re - 1920.6343 / (Re * Re);
+    }
+
+    function f_louver(Re) {
+        return 0.050337437 + 59.224153 / Re + 2727.0893 / (Re * Re);
+    }
+
+    function buildCustomSurface() {
+        const j0 = parseFloat(document.getElementById("j0").value) || 0.0;
+        const j1 = parseFloat(document.getElementById("j1").value) || 0.0;
+        const j2 = parseFloat(document.getElementById("j2").value) || 0.0;
+        const f0 = parseFloat(document.getElementById("f0").value) || 0.0;
+        const f1 = parseFloat(document.getElementById("f1").value) || 0.0;
+        const f2 = parseFloat(document.getElementById("f2").value) || 0.0;
+
+        function j_custom(Re) {
+            return j0 + j1 / Re + j2 / (Re * Re);
+        }
+
+        function f_custom(Re) {
+            return f0 + f1 / Re + f2 / (Re * Re);
+        }
+
+        return {
+            name: "Custom",
+            j: j_custom,
+            f: f_custom
+        };
+    }
+
+    function getSurface(name) {
+        if (name === "Plain fin") {
+            return { name: "Plain fin", j: j_plain, f: f_plain };
+        } else if (name === "Louver fin") {
+            return { name: "Louver fin", j: j_louver, f: f_louver };
+        } else { // Custom
+            return buildCustomSurface();
+        }
+    }
+
+    // ============================================================
+    // pumping power / area ratio
+    // ============================================================
+    function W_ratio(surface_new, surface_ref, Re_new, Re_ref) {
+        const f_new = surface_new.f(Re_new);
+        const f_ref = surface_ref.f(Re_ref);
+        return (f_new / f_ref) * Math.pow(Re_new / Re_ref, 3);
+    }
+
+    function area_ratio_VG1(surface_new, surface_ref, Re_new, Re_ref) {
+        const j_ratio = surface_new.j(Re_new) / surface_ref.j(Re_ref);
+        const f_ratio = surface_new.f(Re_new) / surface_ref.f(Re_ref);
+        return Math.pow(f_ratio, 1.0 / 3.0) / j_ratio;
+    }
+
+    // ============================================================
+    // ☆☆☆ PEC 數值解器（照 Python 版搬） ☆☆☆
+    // ============================================================
+
+    // FG-3：固定 N,L,Q → 最小化 W
+    function solve_FG3(surface_ref, surface_new, Re_ref) {
+        const j_ref = surface_ref.j(Re_ref);
+        let Re = Re_ref;
+
+        for (let i = 0; i < 200; i++) {
+            const j_new = surface_new.j(Re);
+            const Re_new = Re_ref * (j_ref / j_new);
+            if (Math.abs(Re_new - Re) < 1e-7) {
+                Re = Re_new;
+                break;
+            }
+            Re = Re_new;
+        }
+
+        return {
+            Re_new: Re,
+            W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
+            A_ratio: null
+        };
+    }
+
+    // FG-1a：固定 N,L,W → 最大化 Q
+    function solve_FG1a(surface_ref, surface_new, Re_ref) {
+        const f_ref = surface_ref.f(Re_ref);
+        let Re = Re_ref;
+
+        for (let i = 0; i < 200; i++) {
+            const f_new = surface_new.f(Re);
+            const Re_new = Re_ref * Math.pow(f_ref / f_new, 1.0 / 3.0);
+            if (Math.abs(Re_new - Re) < 1e-7) {
+                Re = Re_new;
+                break;
+            }
+            Re = Re_new;
+        }
+
+        // Q ∝ h ∝ j * G ∝ j * Re
+        const j_ratio = surface_new.j(Re) / surface_ref.j(Re_ref);
+        const Q_ratio = j_ratio * (Re / Re_ref);
+
+        return {
+            Re_new: Re,
+            W_ratio: 1.0, // 固定 W
+            Q_ratio: Q_ratio,
+            A_ratio: null
+        };
+    }
+
+    // FG-1b：固定 N,L,W → 最小化 ΔT
+    function solve_FG1b(surface_ref, surface_new, Re_ref) {
+        const base = solve_FG1a(surface_ref, surface_new, Re_ref);
+        const h_ratio = base.Q_ratio;
+        const dT_ratio = 1.0 / h_ratio;
+        base.dT_ratio = dT_ratio;
+        return base;
+    }
+
+    // VG-1：固定 m,Q,W → 面積 A/A_ref（教材版用 A_ref/A = j_new/j_ref）
+    function solve_VG1(surface_ref, surface_new, Re_ref) {
+        const j_ref = surface_ref.j(Re_ref);
+        const f_ref = surface_ref.f(Re_ref);
+        let Re = Re_ref;
+        let j_new = surface_new.j(Re);
+        let f_new = surface_new.f(Re);
+
+        for (let i = 0; i < 300; i++) {
+            j_new = surface_new.j(Re);
+            f_new = surface_new.f(Re);
+            const Re_new = Re_ref * Math.sqrt((j_new / j_ref) * (f_ref / f_new));
+            if (Math.abs(Re_new - Re) < 1e-7) {
+                Re = Re_new;
+                break;
+            }
+            Re = Re_new;
+        }
+
+        const A_ratio = j_new / j_ref;  // 教材版：標示 A_ref/A
+
+        return {
+            Re_new: Re,
+            W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
+            // A_ratio: area_ratio_VG1(surface_new, surface_ref, Re, Re_ref),
+            A_ratio: A_ratio
+        };
+    }
+
+    // VG-3：固定 N,L,Q → 最小 W
+    function solve_VG3(surface_ref, surface_new, Re_ref) {
+        const j_ref = surface_ref.j(Re_ref);
+        const f_ref = surface_ref.f(Re_ref);
+        let Re = Re_ref;
+
+        for (let i = 0; i < 300; i++) {
+            const j_new = surface_new.j(Re);
+            const f_new = surface_new.f(Re);
+            const Re_new = Re_ref * Math.sqrt(
+                (Math.pow(j_ref, 3) * f_new) / (Math.pow(j_new, 3) * f_ref)
+            );
+            if (Math.abs(Re_new - Re) < 1e-7) {
+                Re = Re_new;
+                break;
+            }
+            Re = Re_new;
+        }
+
+        return {
+            Re_new: Re,
+            W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
+            A_ratio: null
+        };
+    }
+
+    // ============================================================
+    // UI 控制
+    // ============================================================
+    const refSurfaceSelect = document.getElementById("ref_surface");
+    const newSurfaceSelect = document.getElementById("new_surface");
+    const customBlock = document.getElementById("custom_block");
+    const calcBtn = document.getElementById("calc_btn");
+    const resultArea = document.getElementById("result_area");
+    const msgDiv = document.getElementById("msg");
+
+    function updateCustomVisibility() {
+        const refVal = refSurfaceSelect.value;
+        const newVal = newSurfaceSelect.value;
+        if (refVal === "Custom" || newVal === "Custom") {
+            customBlock.style.display = "block";
+        } else {
+            customBlock.style.display = "none";
+        }
+    }
+
+    refSurfaceSelect.addEventListener("change", updateCustomVisibility);
+    newSurfaceSelect.addEventListener("change", updateCustomVisibility);
+
+    calcBtn.addEventListener("click", () => {
+        msgDiv.style.display = "none";
+        msgDiv.textContent = "";
+
+        const Re_ref_val = parseFloat(document.getElementById("re_ref").value);
+
+        if (!Re_ref_val || Re_ref_val <= 0) {
+            msgDiv.textContent = "請輸入正確且大於 0 的 Re_ref。";
+            msgDiv.style.display = "block";
+            return;
+        }
+
+        const refSurface = getSurface(refSurfaceSelect.value);
+        const newSurface = getSurface(newSurfaceSelect.value);
+        const law = document.getElementById("law").value;
+
+        let result;
+        try {
+            if (law === "FG-3") {
+                result = solve_FG3(refSurface, newSurface, Re_ref_val);
+            } else if (law === "FG-1a") {
+                result = solve_FG1a(refSurface, newSurface, Re_ref_val);
+            } else if (law === "FG-1b") {
+                result = solve_FG1b(refSurface, newSurface, Re_ref_val);
+            } else if (law === "VG-1") {
+                result = solve_VG1(refSurface, newSurface, Re_ref_val);
+            } else if (law === "VG-3") {
+                result = solve_VG3(refSurface, newSurface, Re_ref_val);
+            } else {
+                msgDiv.textContent = "無此法則。";
+                msgDiv.style.display = "block";
+                return;
+            }
+        } catch (e) {
+            console.error(e);
+            msgDiv.textContent = "計算過程中發生錯誤，請檢查輸入參數。";
+            msgDiv.style.display = "block";
+            return;
+        }
+
+        // 結果輸出（跟 Tkinter 文字框格式盡量一致）
+        let text = "";
+        text += `法則：${law}\n`;
+        text += `參考面：${refSurfaceSelect.value}\n`;
+        text += `新表面：${newSurfaceSelect.value}\n\n`;
+        text += `Re_ref = ${Re_ref_val.toFixed(4)}\n`;
+        text += `Re_new = ${result.Re_new.toFixed(4)}\n`;
+        text += `W/W_ref = ${result.W_ratio.toFixed(4)}\n`;
+
+        if (result.A_ratio !== null && result.A_ratio !== undefined) {
+            text += `A_ref/A = ${result.A_ratio.toFixed(4)}\n`;
+        }
+        if (result.Q_ratio !== null && result.Q_ratio !== undefined) {
+            text += `Q/Q_ref = ${result.Q_ratio.toFixed(4)}\n`;
+        }
+        if (result.dT_ratio !== null && result.dT_ratio !== undefined) {
+            text += `dT_new/dT_ref = ${result.dT_ratio.toFixed(4)}\n`;
+        }
+
+        resultArea.textContent = text;
+    });
+
+    // 初始更新 Custom 欄位顯示
+    updateCustomVisibility();
+</script>
+</body>
+</html>
