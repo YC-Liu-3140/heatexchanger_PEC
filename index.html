@@ -1,501 +1,783 @@
+<!-- ============================
+ Full Combined Engineering Web Tool v2.0
+ PEC Solver + Heat Exchanger Calculator
+ Author: YC ＆ 白白
+============================ -->
+
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <title>PEC Solver GUI v2.0 (Web)</title>
+    <meta charset="UTF-8" />
+    <title>Engineering Heat Exchanger & PEC Lab v2.0</title>
+
+    <!-- ============================
+         全站暗黑科技風格 CSS
+    ============================ -->
     <style>
         body {
-            font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background-color: #0b0c10;
-            color: #c5c6c7;
             margin: 0;
             padding: 0;
+            background: #0d0d0f;
+            font-family: 'Segoe UI', sans-serif;
+            color: #e8e8e8;
         }
 
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 24px 16px 40px;
-        }
-
-        h1 {
+        h1, h2 {
             text-align: center;
-            color: #66fcf1;
-            margin-bottom: 4px;
+            color: #66b2ff;
+            margin-top: 20px;
+            text-shadow: 0 0 10px #0055aa;
         }
 
-        .subtitle {
-            text-align: center;
-            color: #45a29e;
-            margin-bottom: 20px;
+        .section {
+            width: 90%;
+            margin: 20px auto;
+            padding: 25px;
+            background: #16161a;
+            border-radius: 16px;
+            box-shadow: 0 0 20px rgba(0,150,255,0.3);
         }
 
-        fieldset {
-            border: 1px solid #1f2833;
-            border-radius: 8px;
-            margin-bottom: 16px;
-            padding: 12px 16px;
-        }
-
-        legend {
-            padding: 0 8px;
-            color: #66fcf1;
-            font-weight: bold;
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
         }
 
         label {
-            display: inline-block;
-            margin-bottom: 6px;
+            display: block;
+            margin-bottom: 5px;
+            color: #9cd6ff;
         }
 
-        input[type="number"], select {
-            padding: 4px 6px;
-            border-radius: 4px;
-            border: 1px solid #1f2833;
-            background-color: #1f2833;
-            color: #c5c6c7;
-            width: 160px;
-        }
-
-        input[type="number"]:focus, select:focus {
-            outline: none;
-            border-color: #66fcf1;
-        }
-
-        .form-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px 24px;
-            margin-bottom: 8px;
-            align-items: center;
-        }
-
-        .form-row > div {
-            min-width: 180px;
+        input, select {
+            width: 100%;
+            padding: 8px;
+            background: #0f0f13;
+            border: 1px solid #2a2a33;
+            border-radius: 8px;
+            color: #fff;
         }
 
         button {
-            padding: 8px 18px;
-            border-radius: 6px;
+            padding: 12px 20px;
+            margin-top: 12px;
+            background: #0077ff;
             border: none;
-            background: linear-gradient(135deg, #45a29e, #66fcf1);
-            color: #0b0c10;
-            font-weight: 600;
+            border-radius: 10px;
+            color: white;
+            font-size: 15px;
             cursor: pointer;
-            display: inline-block;
-            margin: 4px 0 12px;
+            transition: 0.2s;
         }
 
         button:hover {
-            filter: brightness(1.05);
+            background: #3399ff;
+            transform: translateY(-2px);
         }
 
-        pre {
-            background-color: #1f2833;
-            border-radius: 8px;
-            padding: 12px;
+        #resultPEC,
+        #resultHX {
+            background: #0b0b0e;
+            padding: 15px;
+            border-radius: 10px;
+            min-height: 120px;
             white-space: pre-wrap;
-            word-break: break-all;
-            max-height: 360px;
-            overflow-y: auto;
-            border: 1px solid #0b0c10;
+            border: 1px solid #2a2a33;
         }
 
-        .note {
-            font-size: 12px;
-            color: #9ba3ae;
-            margin-top: 4px;
-        }
-
-        .warning {
-            color: #ffb366;
-            font-size: 12px;
-            margin-top: 4px;
-        }
-
-        a {
-            color: #66fcf1;
+        .title-line {
+            height: 1px;
+            background: #333;
+            width: 80%;
+            margin: 10px auto 20px;
         }
     </style>
 </head>
+
 <body>
-<div class="container">
-    <h1>PEC 數值解器 GUI v2.0</h1>
-    <div class="subtitle">Plain / Louver / Custom fin × FG / VG 法則（Web 版）</div>
 
-    <!-- 輸入設定 -->
-    <fieldset>
-        <legend>輸入設定</legend>
+<!-- ============================
+      主標題
+============================ -->
+<h1>Engineering Heat Exchanger & PEC Lab v2.0</h1>
+<div class="title-line"></div>
 
-        <div class="form-row">
-            <div>
-                <label for="re_ref">參考 Re_ref：</label><br>
-                <input type="number" id="re_ref" value="2000" step="1">
-            </div>
 
-            <div>
-                <label for="ref_surface">參考面：</label><br>
-                <select id="ref_surface">
-                    <option value="Plain fin">Plain fin</option>
-                    <option value="Louver fin">Louver fin</option>
-                    <option value="Custom">Custom</option>
-                </select>
-            </div>
+<!-- ============================================
+      SECTION 1：Heat Exchanger 計算工具
+============================================ -->
+<div class="section">
+    <h2>🔥 Heat Exchanger Calculator（ε–NTU / LMTD）</h2>
 
-            <div>
-                <label for="new_surface">新表面：</label><br>
-                <select id="new_surface">
-                    <option value="Plain fin">Plain fin</option>
-                    <option value="Louver fin">Louver fin</option>
-                    <option value="Custom">Custom</option>
-                </select>
-            </div>
+    <div class="grid-2">
 
-            <div>
-                <label for="law">PEC 法則：</label><br>
-                <select id="law">
-                    <option value="FG-3">FG-3</option>
-                    <option value="FG-1a">FG-1a</option>
-                    <option value="FG-1b">FG-1b</option>
-                    <option value="VG-1">VG-1</option>
-                    <option value="VG-3">VG-3</option>
-                </select>
-            </div>
-        </div>
-        <div class="note">
-            FG-3：固定 N, L, Q → 最小 W ｜ FG-1a：固定 N, L, W → 最大 Q ｜ FG-1b：固定 N, L, W → 最小 ΔT<br>
-            VG-1：固定 m, Q, W → A_ref/A ｜ VG-3：固定 N, L, Q → 最小 W
-        </div>
-    </fieldset>
+        <div>
+            <label>選擇流體</label>
+            <select id="hx_fluid">
+                <option>水 (Water)</option>
+                <option>空氣 (Air)</option>
+            </select>
 
-    <!-- 自訂係數 -->
-    <fieldset id="custom_block" style="display: none;">
-        <legend>自訂 j(Re), f(Re) 係數</legend>
-        <div class="form-row">
-            <div>
-                <label for="j0">j0：</label><br>
-                <input type="number" id="j0" value="0" step="0.0000001">
-            </div>
-            <div>
-                <label for="j1">j1：</label><br>
-                <input type="number" id="j1" value="0" step="0.0001">
-            </div>
-            <div>
-                <label for="j2">j2：</label><br>
-                <input type="number" id="j2" value="0" step="0.0001">
-            </div>
+            <label>熱側流量 mₕ (kg/s)</label>
+            <input id="hx_mh" type="number" value="2">
+
+            <label>冷側流量 m𝒸 (kg/s)</label>
+            <input id="hx_mc" type="number" value="1">
+
+            <label>熱側入口 Th,in (°C)</label>
+            <input id="hx_Thin" type="number" value="12">
+
+            <label>冷側入口 Tc,in (°C)</label>
+            <input id="hx_Tcin" type="number" value="5">
+
+            <label>冷側出口 Tc,out (°C)</label>
+            <input id="hx_Tcout" type="number" value="7">
+
+            <label>整體傳熱係數 U (W/m²·K)</label>
+            <input id="hx_U" type="number" value="2000">
+
+            <label>管外徑 d₀ (m)</label>
+            <input id="hx_do" type="number" value="0.02">
         </div>
 
-        <div class="form-row">
-            <div>
-                <label for="f0">f0：</label><br>
-                <input type="number" id="f0" value="0" step="0.0000001">
-            </div>
-            <div>
-                <label for="f1">f1：</label><br>
-                <input type="number" id="f1" value="0" step="0.0001">
-            </div>
-            <div>
-                <label for="f2">f2：</label><br>
-                <input type="number" id="f2" value="0" step="0.0001">
-            </div>
+        <div>
+            <label>（反解）指定長度 L (m)</label>
+            <input id="hx_L" type="number" value="9.7">
+
+            <label>模式選擇</label>
+            <select id="hx_mode">
+                <option>ε-NTU</option>
+                <option>LMTD</option>
+            </select>
+
+            <label>反解模式（已知長度 L）</label>
+            <select id="hx_reverse">
+                <option value="0">否</option>
+                <option value="1">是</option>
+            </select>
+
+            <button onclick="runHX()">執行熱交換器計算</button>
+            <button onclick="plotNTU()">顯示 ε–NTU 曲線</button>
+            <button onclick="showFluidProps()">查看流體性質表</button>
         </div>
+    </div>
 
-        <div class="note">
-            使用形式：j(Re) = j0 + j1 / Re + j2 / Re²<br>
-           　　　　f(Re) = f0 + f1 / Re + f2 / Re²<br>
-            兩個面只共用一組 Custom 係數（跟你的 Python 版邏輯一致）。
-        </div>
-    </fieldset>
+    <h3 style="color:#66ccff;">計算結果：</h3>
+    <div id="resultHX">尚未計算。</div>
 
-    <!-- 按鈕 -->
-    <button id="calc_btn">開始計算</button>
-    <div class="warning" id="msg" style="display: none;"></div>
+    <!-- ε–NTU 曲線圖 Canvas -->
+    <h3 style="color:#66ccff;margin-top:25px;">ε–NTU 曲線圖</h3>
+    <canvas id="ntuChart" style="width:100%; height:300px; background:#111; border-radius:10px;"></canvas>
+</div>
 
-    <!-- 結果顯示 -->
-    <fieldset>
-        <legend>計算結果</legend>
-        <pre id="result_area">尚未計算</pre>
-    </fieldset>
 
-    <div class="note">
-        使用方式：把這個檔案存成 <code>index.html</code>，放到 GitHub 專案根目錄，開啟 GitHub Pages 就能線上使用。<br>
-        （你原本的網址像：<code>https://你的帳號.github.io/你的repo/</code>）
+
+<!-- ============================================
+      Modal：顯示流體性質表
+============================================ -->
+<div id="fluidModal"
+     style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.7); padding-top:120px; z-index:9999;">
+
+    <div style="width:60%; margin:auto; background:#1b1b22; padding:25px;
+                border-radius:12px; color:#e8e8e8;
+                border:1px solid #3377aa;">
+
+        <h2 style="text-align:center; color:#66b2ff;">流體性質參考表</h2>
+
+<pre style="font-size:15px; white-space:pre-wrap; color:#d0e9ff;">
+【常溫下流體性質對照表】
+
+水 (Water)：
+  cp = 4180 J/kg·K
+  密度 ρ = 998 kg/m³
+  黏滯係數 μ = 1.0×10⁻³ Pa·s
+  熱導率 k = 0.6 W/m·K
+  Pr ≈ 7
+
+空氣 (Air)：
+  cp = 1005 J/kg·K
+  密度 ρ ≈ 1.2 kg/m³
+  黏滯係數 μ ≈ 1.81×10⁻⁵ Pa·s
+  熱導率 k = 0.0262 W/m·K
+  Pr ≈ 0.71
+</pre>
+
+        <button onclick="closeModal()" 
+                style="display:block; margin:15px auto 0;">關閉</button>
     </div>
 </div>
 
+<!-- ============================================
+      SECTION 2：PEC Solver（上半區）
+============================================ -->
+<div class="section">
+    <h2>🔥 PEC Solver 數值解器</h2>
+
+    <div class="grid-2">
+
+        <div>
+            <label>Re_ref（參考雷諾數）</label>
+            <input id="pec_Re_ref" type="number" value="2000">
+
+            <label>參考面（Reference Surface）</label>
+            <select id="pec_surface_ref">
+                <option>Plain fin</option>
+                <option>Louver fin</option>
+                <option>Custom</option>
+            </select>
+
+            <label>新表面（New Surface）</label>
+            <select id="pec_surface_new">
+                <option>Louver fin</option>
+                <option>Plain fin</option>
+                <option>Custom</option>
+            </select>
+
+            <label>選擇 PEC 法則</label>
+            <select id="pec_law">
+                <option>FG-3</option>
+                <option>FG-1a</option>
+                <option>FG-1b</option>
+                <option>VG-1</option>
+                <option>VG-3</option>
+            </select>
+
+            <button onclick="runPEC()">執行 PEC 計算</button>
+        </div>
+
+        <!-- 自訂 j,f 係數 -->
+        <div>
+            <h3 style="color:#66b2ff;">自訂 j(Re), f(Re) 係數</h3>
+
+            <label>j0</label><input id="j0" type="number" value="0">
+            <label>j1</label><input id="j1" type="number" value="0">
+            <label>j2</label><input id="j2" type="number" value="0">
+
+            <label>f0</label><input id="f0" type="number" value="0">
+            <label>f1</label><input id="f1" type="number" value="0">
+            <label>f2</label><input id="f2" type="number" value="0">
+        </div>
+
+    </div>
+
+    <h3 style="color:#66ccff;">計算結果：</h3>
+    <div id="resultPEC">尚未計算。</div>
+</div>
+
+
+<!-- ============================
+ Chart.js CDN
+============================ -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // ============================================================
-    // Surface 結構 & 迴歸式（對應 Python 版本）
-    // ============================================================
-    function j_plain(Re) {
-        return 0.00482626 + 14.4216 / Re - 627.44798 / (Re * Re);
+/* ============================================
+   共用小工具
+============================================ */
+function safeParseFloat(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) ? null : v;
+}
+
+/* ============================================
+   PEC Solver：資料結構與迴歸式
+============================================ */
+
+// Plain fin
+function j_plain(Re) {
+    return 0.00482626 + 14.4216 / Re - 627.44798 / (Re * Re);
+}
+function f_plain(Re) {
+    return 0.02961772 + 38.410523 / Re + 6174.5523 / (Re * Re);
+}
+
+// Louver fin
+function j_louver(Re) {
+    return 0.0084715195 + 18.858621 / Re - 1920.6343 / (Re * Re);
+}
+function f_louver(Re) {
+    return 0.050337437 + 59.224153 / Re + 2727.0893 / (Re * Re);
+}
+
+// Custom fin from UI
+function buildCustomSurface() {
+    const j0 = safeParseFloat("j0") || 0;
+    const j1 = safeParseFloat("j1") || 0;
+    const j2 = safeParseFloat("j2") || 0;
+    const f0 = safeParseFloat("f0") || 0;
+    const f1 = safeParseFloat("f1") || 0;
+    const f2 = safeParseFloat("f2") || 0;
+
+    function j_custom(Re) {
+        return j0 + j1 / Re + j2 / (Re * Re);
     }
-
-    function f_plain(Re) {
-        return 0.02961772 + 38.410523 / Re + 6174.5523 / (Re * Re);
+    function f_custom(Re) {
+        return f0 + f1 / Re + f2 / (Re * Re);
     }
+    return { name: "Custom", j: j_custom, f: f_custom };
+}
 
-    function j_louver(Re) {
-        return 0.0084715195 + 18.858621 / Re - 1920.6343 / (Re * Re);
+function getSurface(name) {
+    if (name === "Plain fin") {
+        return { name: "Plain fin", j: j_plain, f: f_plain };
+    } else if (name === "Louver fin") {
+        return { name: "Louver fin", j: j_louver, f: f_louver };
+    } else { // Custom
+        return buildCustomSurface();
     }
+}
 
-    function f_louver(Re) {
-        return 0.050337437 + 59.224153 / Re + 2727.0893 / (Re * Re);
-    }
+// pumping power ratio
+function W_ratio(surface_new, surface_ref, Re_new, Re_ref) {
+    const f_new = surface_new.f(Re_new);
+    const f_ref = surface_ref.f(Re_ref);
+    return (f_new / f_ref) * Math.pow(Re_new / Re_ref, 3);
+}
 
-    function buildCustomSurface() {
-        const j0 = parseFloat(document.getElementById("j0").value) || 0.0;
-        const j1 = parseFloat(document.getElementById("j1").value) || 0.0;
-        const j2 = parseFloat(document.getElementById("j2").value) || 0.0;
-        const f0 = parseFloat(document.getElementById("f0").value) || 0.0;
-        const f1 = parseFloat(document.getElementById("f1").value) || 0.0;
-        const f2 = parseFloat(document.getElementById("f2").value) || 0.0;
+// area_ratio_VG1 (目前沒有在輸出 A_ratio 時使用，但先保留)
+function area_ratio_VG1(surface_new, surface_ref, Re_new, Re_ref) {
+    const j_ratio = surface_new.j(Re_new) / surface_ref.j(Re_ref);
+    const f_ratio = surface_new.f(Re_new) / surface_ref.f(Re_ref);
+    return Math.pow(f_ratio, 1 / 3) / j_ratio;
+}
 
-        function j_custom(Re) {
-            return j0 + j1 / Re + j2 / (Re * Re);
-        }
+/* ============================================
+   PEC Solver：各種法則
+============================================ */
 
-        function f_custom(Re) {
-            return f0 + f1 / Re + f2 / (Re * Re);
-        }
+// FG-3：固定 N,L,Q → 最小化 W
+function solve_FG3(surface_ref, surface_new, Re_ref) {
+    const j_ref = surface_ref.j(Re_ref);
+    let Re = Re_ref;
 
-        return {
-            name: "Custom",
-            j: j_custom,
-            f: f_custom
-        };
-    }
-
-    function getSurface(name) {
-        if (name === "Plain fin") {
-            return { name: "Plain fin", j: j_plain, f: f_plain };
-        } else if (name === "Louver fin") {
-            return { name: "Louver fin", j: j_louver, f: f_louver };
-        } else { // Custom
-            return buildCustomSurface();
-        }
-    }
-
-    // ============================================================
-    // pumping power / area ratio
-    // ============================================================
-    function W_ratio(surface_new, surface_ref, Re_new, Re_ref) {
-        const f_new = surface_new.f(Re_new);
-        const f_ref = surface_ref.f(Re_ref);
-        return (f_new / f_ref) * Math.pow(Re_new / Re_ref, 3);
-    }
-
-    function area_ratio_VG1(surface_new, surface_ref, Re_new, Re_ref) {
-        const j_ratio = surface_new.j(Re_new) / surface_ref.j(Re_ref);
-        const f_ratio = surface_new.f(Re_new) / surface_ref.f(Re_ref);
-        return Math.pow(f_ratio, 1.0 / 3.0) / j_ratio;
-    }
-
-    // ============================================================
-    // ☆☆☆ PEC 數值解器（照 Python 版搬） ☆☆☆
-    // ============================================================
-
-    // FG-3：固定 N,L,Q → 最小化 W
-    function solve_FG3(surface_ref, surface_new, Re_ref) {
-        const j_ref = surface_ref.j(Re_ref);
-        let Re = Re_ref;
-
-        for (let i = 0; i < 200; i++) {
-            const j_new = surface_new.j(Re);
-            const Re_new = Re_ref * (j_ref / j_new);
-            if (Math.abs(Re_new - Re) < 1e-7) {
-                Re = Re_new;
-                break;
-            }
+    for (let i = 0; i < 200; i++) {
+        const j_new = surface_new.j(Re);
+        const Re_new = Re_ref * (j_ref / j_new);
+        if (Math.abs(Re_new - Re) < 1e-7) {
             Re = Re_new;
+            break;
         }
-
-        return {
-            Re_new: Re,
-            W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
-            A_ratio: null
-        };
+        Re = Re_new;
     }
 
-    // FG-1a：固定 N,L,W → 最大化 Q
-    function solve_FG1a(surface_ref, surface_new, Re_ref) {
-        const f_ref = surface_ref.f(Re_ref);
-        let Re = Re_ref;
+    return {
+        Re_new: Re,
+        W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
+        A_ratio: null,
+        Q_ratio: null,
+        dT_ratio: null
+    };
+}
 
-        for (let i = 0; i < 200; i++) {
-            const f_new = surface_new.f(Re);
-            const Re_new = Re_ref * Math.pow(f_ref / f_new, 1.0 / 3.0);
-            if (Math.abs(Re_new - Re) < 1e-7) {
-                Re = Re_new;
-                break;
-            }
+// FG-1a：固定 N,L,W → 最大化 Q
+function solve_FG1a(surface_ref, surface_new, Re_ref) {
+    const f_ref = surface_ref.f(Re_ref);
+    let Re = Re_ref;
+
+    for (let i = 0; i < 200; i++) {
+        const f_new = surface_new.f(Re);
+        const Re_new = Re_ref * Math.pow(f_ref / f_new, 1 / 3);
+        if (Math.abs(Re_new - Re) < 1e-7) {
             Re = Re_new;
+            break;
         }
-
-        // Q ∝ h ∝ j * G ∝ j * Re
-        const j_ratio = surface_new.j(Re) / surface_ref.j(Re_ref);
-        const Q_ratio = j_ratio * (Re / Re_ref);
-
-        return {
-            Re_new: Re,
-            W_ratio: 1.0, // 固定 W
-            Q_ratio: Q_ratio,
-            A_ratio: null
-        };
+        Re = Re_new;
     }
 
-    // FG-1b：固定 N,L,W → 最小化 ΔT
-    function solve_FG1b(surface_ref, surface_new, Re_ref) {
-        const base = solve_FG1a(surface_ref, surface_new, Re_ref);
-        const h_ratio = base.Q_ratio;
-        const dT_ratio = 1.0 / h_ratio;
-        base.dT_ratio = dT_ratio;
-        return base;
-    }
+    const j_ratio = surface_new.j(Re) / surface_ref.j(Re_ref);
+    const Q_ratio = j_ratio * (Re / Re_ref);
 
-    // VG-1：固定 m,Q,W → 面積 A/A_ref（教材版用 A_ref/A = j_new/j_ref）
-    function solve_VG1(surface_ref, surface_new, Re_ref) {
-        const j_ref = surface_ref.j(Re_ref);
-        const f_ref = surface_ref.f(Re_ref);
-        let Re = Re_ref;
-        let j_new = surface_new.j(Re);
-        let f_new = surface_new.f(Re);
+    return {
+        Re_new: Re,
+        W_ratio: 1.0,
+        A_ratio: null,
+        Q_ratio: Q_ratio,
+        dT_ratio: null
+    };
+}
 
-        for (let i = 0; i < 300; i++) {
-            j_new = surface_new.j(Re);
-            f_new = surface_new.f(Re);
-            const Re_new = Re_ref * Math.sqrt((j_new / j_ref) * (f_ref / f_new));
-            if (Math.abs(Re_new - Re) < 1e-7) {
-                Re = Re_new;
-                break;
-            }
+// FG-1b：固定 N,L,W → 最小 ΔT（利用 FG-1a）
+function solve_FG1b(surface_ref, surface_new, Re_ref) {
+    const base = solve_FG1a(surface_ref, surface_new, Re_ref);
+    const h_ratio = base.Q_ratio;   // Q_ratio ∝ h_ratio
+    base.dT_ratio = 1.0 / h_ratio;  // ΔT ∝ 1/h
+    return base;
+}
+
+// VG-1：固定 m,Q,W → 面積 A_ref/A（教材版用 j_new/j_ref）
+function solve_VG1(surface_ref, surface_new, Re_ref) {
+    const j_ref = surface_ref.j(Re_ref);
+    const f_ref = surface_ref.f(Re_ref);
+
+    let Re = Re_ref;
+    let j_new = surface_new.j(Re);
+    let f_new = surface_new.f(Re);
+
+    for (let i = 0; i < 300; i++) {
+        j_new = surface_new.j(Re);
+        f_new = surface_new.f(Re);
+        const Re_new = Re_ref * Math.sqrt((j_new / j_ref) * (f_ref / f_new));
+        if (Math.abs(Re_new - Re) < 1e-7) {
             Re = Re_new;
+            break;
         }
-
-        const A_ratio = j_new / j_ref;  // 教材版：標示 A_ref/A
-
-        return {
-            Re_new: Re,
-            W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
-            // A_ratio: area_ratio_VG1(surface_new, surface_ref, Re, Re_ref),
-            A_ratio: A_ratio
-        };
+        Re = Re_new;
     }
 
-    // VG-3：固定 N,L,Q → 最小 W
-    function solve_VG3(surface_ref, surface_new, Re_ref) {
-        const j_ref = surface_ref.j(Re_ref);
-        const f_ref = surface_ref.f(Re_ref);
-        let Re = Re_ref;
+    const A_ratio = j_new / j_ref;  // 教材版：A_ref/A = j_new/j_ref
 
-        for (let i = 0; i < 300; i++) {
-            const j_new = surface_new.j(Re);
-            const f_new = surface_new.f(Re);
-            const Re_new = Re_ref * Math.sqrt(
-                (Math.pow(j_ref, 3) * f_new) / (Math.pow(j_new, 3) * f_ref)
-            );
-            if (Math.abs(Re_new - Re) < 1e-7) {
-                Re = Re_new;
-                break;
-            }
+    return {
+        Re_new: Re,
+        W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
+        A_ratio: A_ratio,
+        Q_ratio: null,
+        dT_ratio: null
+    };
+}
+
+// VG-3：固定 N,L,Q → 最小 W
+function solve_VG3(surface_ref, surface_new, Re_ref) {
+    const j_ref = surface_ref.j(Re_ref);
+    const f_ref = surface_ref.f(Re_ref);
+
+    let Re = Re_ref;
+    for (let i = 0; i < 300; i++) {
+        const j_new = surface_new.j(Re);
+        const f_new = surface_new.f(Re);
+        const Re_new = Re_ref * Math.sqrt(
+            (Math.pow(j_ref, 3) * f_new) / (Math.pow(j_new, 3) * f_ref)
+        );
+        if (Math.abs(Re_new - Re) < 1e-7) {
             Re = Re_new;
+            break;
         }
-
-        return {
-            Re_new: Re,
-            W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
-            A_ratio: null
-        };
+        Re = Re_new;
     }
 
-    // ============================================================
-    // UI 控制
-    // ============================================================
-    const refSurfaceSelect = document.getElementById("ref_surface");
-    const newSurfaceSelect = document.getElementById("new_surface");
-    const customBlock = document.getElementById("custom_block");
-    const calcBtn = document.getElementById("calc_btn");
-    const resultArea = document.getElementById("result_area");
-    const msgDiv = document.getElementById("msg");
+    return {
+        Re_new: Re,
+        W_ratio: W_ratio(surface_new, surface_ref, Re, Re_ref),
+        A_ratio: null,
+        Q_ratio: null,
+        dT_ratio: null
+    };
+}
 
-    function updateCustomVisibility() {
-        const refVal = refSurfaceSelect.value;
-        const newVal = newSurfaceSelect.value;
-        if (refVal === "Custom" || newVal === "Custom") {
-            customBlock.style.display = "block";
+/* ============================================
+   PEC Solver：UI 綁定
+============================================ */
+function runPEC() {
+    const resDiv = document.getElementById("resultPEC");
+    resDiv.textContent = "";
+
+    const Re_ref = safeParseFloat("pec_Re_ref");
+    if (!Re_ref || Re_ref <= 0) {
+        resDiv.textContent = "⚠ 請輸入正確的 Re_ref（>0）。";
+        return;
+    }
+
+    const refName = document.getElementById("pec_surface_ref").value;
+    const newName = document.getElementById("pec_surface_new").value;
+    const law = document.getElementById("pec_law").value;
+
+    const surface_ref = getSurface(refName);
+    const surface_new = getSurface(newName);
+
+    let result;
+    try {
+        if (law === "FG-3") {
+            result = solve_FG3(surface_ref, surface_new, Re_ref);
+        } else if (law === "FG-1a") {
+            result = solve_FG1a(surface_ref, surface_new, Re_ref);
+        } else if (law === "FG-1b") {
+            result = solve_FG1b(surface_ref, surface_new, Re_ref);
+        } else if (law === "VG-1") {
+            result = solve_VG1(surface_ref, surface_new, Re_ref);
+        } else if (law === "VG-3") {
+            result = solve_VG3(surface_ref, surface_new, Re_ref);
         } else {
-            customBlock.style.display = "none";
+            resDiv.textContent = "⚠ 未知法則。";
+            return;
         }
+    } catch (e) {
+        resDiv.textContent = "計算 PEC 過程中發生錯誤：" + e.message;
+        return;
     }
 
-    refSurfaceSelect.addEventListener("change", updateCustomVisibility);
-    newSurfaceSelect.addEventListener("change", updateCustomVisibility);
+    let txt = "";
+    txt += `法則：${law}\n`;
+    txt += `參考面：${refName}\n`;
+    txt += `新表面：${newName}\n\n`;
+    txt += `Re_ref = ${Re_ref.toFixed(4)}\n`;
+    txt += `Re_new = ${result.Re_new.toFixed(4)}\n`;
+    txt += `W/W_ref = ${result.W_ratio.toFixed(4)}\n`;
 
-    calcBtn.addEventListener("click", () => {
-        msgDiv.style.display = "none";
-        msgDiv.textContent = "";
+    if (result.A_ratio !== null) {
+        txt += `A_ref/A = ${result.A_ratio.toFixed(4)}\n`;
+    }
+    if (result.Q_ratio !== null) {
+        txt += `Q/Q_ref = ${result.Q_ratio.toFixed(4)}\n`;
+    }
+    if (result.dT_ratio !== null) {
+        txt += `dT_new/dT_ref = ${result.dT_ratio.toFixed(4)}\n`;
+    }
 
-        const Re_ref_val = parseFloat(document.getElementById("re_ref").value);
+    resDiv.textContent = txt;
+}
 
-        if (!Re_ref_val || Re_ref_val <= 0) {
-            msgDiv.textContent = "請輸入正確且大於 0 的 Re_ref。";
-            msgDiv.style.display = "block";
-            return;
+/* ============================================
+   Heat Exchanger：物性與工具
+============================================ */
+function getHXProps(fluidText) {
+    if (fluidText === "水 (Water)") {
+        return { cp: 4180, k: 0.6, Pr: 7 };
+    } else if (fluidText === "空氣 (Air)") {
+        return { cp: 1005, k: 0.0262, Pr: 0.71 };
+    }
+    throw new Error("未知流體種類：" + fluidText);
+}
+
+/* ============================================
+   Heat Exchanger：主計算 (ε–NTU / LMTD)
+============================================ */
+function runHX() {
+    const resDiv = document.getElementById("resultHX");
+    resDiv.textContent = "";
+
+    try {
+        const fluid = document.getElementById("hx_fluid").value;
+        const props = getHXProps(fluid);
+        const cp = props.cp;
+
+        const m_hot  = safeParseFloat("hx_mh");
+        const m_cold = safeParseFloat("hx_mc");
+        const Th_in  = safeParseFloat("hx_Thin");
+        const Tc_in  = safeParseFloat("hx_Tcin");
+        const Tc_out_input = safeParseFloat("hx_Tcout");
+        const U      = safeParseFloat("hx_U");
+        const d_o    = safeParseFloat("hx_do");
+        const L_input = safeParseFloat("hx_L");
+
+        const mode = document.getElementById("hx_mode").value;     // "ε-NTU" or "LMTD"
+        const reverse = document.getElementById("hx_reverse").value; // "0" or "1"
+
+        if (!m_hot || !m_cold || !Th_in === null || !Tc_in === null || !U || !d_o) {
+            throw new Error("請確認流量、入口溫度、U、d₀ 等輸入正確。");
         }
 
-        const refSurface = getSurface(refSurfaceSelect.value);
-        const newSurface = getSurface(newSurfaceSelect.value);
-        const law = document.getElementById("law").value;
+        const C_hot  = m_hot * cp;
+        const C_cold = m_cold * cp;
+        const Cmin = Math.min(C_hot, C_cold);
+        const Cmax = Math.max(C_hot, C_cold);
+        const Cr   = Cmin / Cmax;
 
-        let result;
-        try {
-            if (law === "FG-3") {
-                result = solve_FG3(refSurface, newSurface, Re_ref_val);
-            } else if (law === "FG-1a") {
-                result = solve_FG1a(refSurface, newSurface, Re_ref_val);
-            } else if (law === "FG-1b") {
-                result = solve_FG1b(refSurface, newSurface, Re_ref_val);
-            } else if (law === "VG-1") {
-                result = solve_VG1(refSurface, newSurface, Re_ref_val);
-            } else if (law === "VG-3") {
-                result = solve_VG3(refSurface, newSurface, Re_ref_val);
-            } else {
-                msgDiv.textContent = "無此法則。";
-                msgDiv.style.display = "block";
-                return;
+        let txt = "";
+        txt += `流體：${fluid}\n`;
+        txt += `cp = ${cp} J/kg·K\n\n`;
+        txt += `C_hot = ${C_hot.toFixed(2)} W/K\n`;
+        txt += `C_cold = ${C_cold.toFixed(2)} W/K\n`;
+        txt += `Cmin = ${Cmin.toFixed(2)} W/K, Cmax = ${Cmax.toFixed(2)} W/K\n`;
+        txt += `Cr = Cmin/Cmax = ${Cr.toFixed(3)}\n\n`;
+
+        // ===== 一般模式：reverse = 0 =====
+        if (reverse === "0") {
+            if (Tc_out_input === null) {
+                throw new Error("一般模式請輸入 Tc,out。");
             }
-        } catch (e) {
-            console.error(e);
-            msgDiv.textContent = "計算過程中發生錯誤，請檢查輸入參數。";
-            msgDiv.style.display = "block";
+            const Q = m_cold * cp * (Tc_out_input - Tc_in);
+
+            if (mode === "ε-NTU") {
+                // ε = Q / (Cmin * (Th_in - Tc_in))
+                const epsilon = Q / (Cmin * (Th_in - Tc_in));
+
+                if (epsilon <= 0 || epsilon >= 1) {
+                    txt += "⚠ ε 超出 (0,1) 範圍，請檢查設定。\n\n";
+                }
+
+                const num = 1 - epsilon * Cr;
+                const den = 1 - epsilon;
+                if (num <= 0 || den <= 0) {
+                    throw new Error("NTU 計算時 log 參數為負，請檢查 ε 與 Cr。");
+                }
+                const NTU = (1 / (1 - Cr)) * Math.log(num / den);
+                const A = NTU * Cmin / U;
+                const L = A / (Math.PI * d_o);
+
+                txt += `模式：ε-NTU\n\n`;
+                txt += `Q = ${Q.toFixed(2)} W\n`;
+                txt += `ε = ${epsilon.toFixed(3)}\n`;
+                txt += `NTU = ${NTU.toFixed(3)}\n`;
+                txt += `A = ${A.toFixed(3)} m²\n`;
+                txt += `➡️ 所需長度 L = ${L.toFixed(2)} m\n`;
+
+            } else { // LMTD
+                const Th_out = Th_in - Q / C_hot;
+                const dT1 = Th_in - Tc_out_input;
+                const dT2 = Th_out - Tc_in;
+
+                if (dT1 <= 0 || dT2 <= 0) {
+                    throw new Error("ΔT₁ 或 ΔT₂ ≤ 0，無法計算 LMTD。");
+                }
+
+                let dT_lm;
+                if (Math.abs(dT1 - dT2) < 1e-9) {
+                    dT_lm = dT1;
+                } else {
+                    dT_lm = (dT1 - dT2) / Math.log(dT1 / dT2);
+                }
+
+                const A = Q / (U * dT_lm);
+                const L = A / (Math.PI * d_o);
+
+                txt += `模式：LMTD\n\n`;
+                txt += `Q = ${Q.toFixed(2)} W\n`;
+                txt += `Th_out = ${Th_out.toFixed(2)} °C\n`;
+                txt += `ΔT₁ = ${dT1.toFixed(2)}, ΔT₂ = ${dT2.toFixed(2)}\n`;
+                txt += `ΔT_lm = ${dT_lm.toFixed(3)} K\n`;
+                txt += `A = ${A.toFixed(3)} m²\n`;
+                txt += `➡️ 所需長度 L = ${L.toFixed(2)} m\n`;
+            }
+
+            resDiv.textContent = txt;
             return;
         }
 
-        // 結果輸出（跟 Tkinter 文字框格式盡量一致）
-        let text = "";
-        text += `法則：${law}\n`;
-        text += `參考面：${refSurfaceSelect.value}\n`;
-        text += `新表面：${newSurfaceSelect.value}\n\n`;
-        text += `Re_ref = ${Re_ref_val.toFixed(4)}\n`;
-        text += `Re_new = ${result.Re_new.toFixed(4)}\n`;
-        text += `W/W_ref = ${result.W_ratio.toFixed(4)}\n`;
-
-        if (result.A_ratio !== null && result.A_ratio !== undefined) {
-            text += `A_ref/A = ${result.A_ratio.toFixed(4)}\n`;
+        // ===== 反解模式：reverse = 1（只支援 ε–NTU） =====
+        if (mode !== "ε-NTU") {
+            throw new Error("反解模式僅支援 ε–NTU，請切換模式。");
         }
-        if (result.Q_ratio !== null && result.Q_ratio !== undefined) {
-            text += `Q/Q_ref = ${result.Q_ratio.toFixed(4)}\n`;
-        }
-        if (result.dT_ratio !== null && result.dT_ratio !== undefined) {
-            text += `dT_new/dT_ref = ${result.dT_ratio.toFixed(4)}\n`;
+        if (!L_input || L_input <= 0) {
+            throw new Error("反解模式請輸入正確的 L。");
         }
 
-        resultArea.textContent = text;
-    });
+        const A = Math.PI * d_o * L_input;
+        const NTU = U * A / Cmin;
+        const expTerm = Math.exp(-NTU * (1 - Cr));
+        const denom = 1 - Cr * expTerm;
+        if (Math.abs(denom) < 1e-12) {
+            throw new Error("ε denominator 太小，請檢查 NTU 與 Cr。");
+        }
+        const epsilon = (1 - expTerm) / denom;
+        const Q = epsilon * Cmin * (Th_in - Tc_in);
+        const Tc_out = Tc_in + Q / C_cold;
+        const Th_out = Th_in - Q / C_hot;
 
-    // 初始更新 Custom 欄位顯示
-    updateCustomVisibility();
+        txt += `模式：ε-NTU（反解）\n\n`;
+        txt += `A = π * d₀ * L = ${A.toFixed(3)} m²\n`;
+        txt += `NTU = ${NTU.toFixed(3)}\n`;
+        txt += `ε = ${epsilon.toFixed(3)}\n`;
+        txt += `Q = ${Q.toFixed(2)} W\n`;
+        txt += `Tc_out = ${Tc_out.toFixed(2)} °C\n`;
+        txt += `Th_out = ${Th_out.toFixed(2)} °C\n`;
+
+        resDiv.textContent = txt;
+
+    } catch (e) {
+        resDiv.textContent = "Heat Exchanger 計算錯誤：\n" + e.message;
+    }
+}
+
+/* ============================================
+   ε–NTU 曲線圖：Chart.js
+============================================ */
+let ntuChart;  // global chart instance
+
+function plotNTU() {
+    const resDiv = document.getElementById("resultHX");
+
+    try {
+        const fluid = document.getElementById("hx_fluid").value;
+        const props = getHXProps(fluid);
+        const cp = props.cp;
+
+        const m_hot  = safeParseFloat("hx_mh");
+        const m_cold = safeParseFloat("hx_mc");
+
+        if (!m_hot || !m_cold) {
+            throw new Error("請先輸入 mₕ 與 m𝒸。");
+        }
+
+        const C_hot  = m_hot * cp;
+        const C_cold = m_cold * cp;
+        const Cmin = Math.min(C_hot, C_cold);
+        const Cmax = Math.max(C_hot, C_cold);
+        const Cr   = Cmin / Cmax;
+
+        const NTU_vals = [];
+        const eps_vals = [];
+
+        for (let i = 1; i <= 250; i++) {
+            const ntu = i / 50.0; // 0.02~5
+            const expTerm = Math.exp(-ntu * (1 - Cr));
+            const denom = 1 - Cr * expTerm;
+            let eps = 0;
+            if (Math.abs(denom) > 1e-12) {
+                eps = (1 - expTerm) / denom;
+            }
+            NTU_vals.push(ntu);
+            eps_vals.push(eps);
+        }
+
+        const ctx = document.getElementById("ntuChart").getContext("2d");
+
+        if (ntuChart) {
+            ntuChart.destroy();
+        }
+
+        ntuChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: NTU_vals,
+                datasets: [{
+                    label: `ε–NTU 曲線 (Cr = ${Cr.toFixed(2)}, ${fluid})`,
+                    data: eps_vals,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0.15
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#ffffff"
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: "NTU", color: "#ffffff" },
+                        ticks: { color: "#cccccc" }
+                    },
+                    y: {
+                        title: { display: true, text: "ε", color: "#ffffff" },
+                        min: 0,
+                        max: 1,
+                        ticks: { color: "#cccccc" }
+                    }
+                }
+            }
+        });
+
+    } catch (e) {
+        resDiv.textContent = "ε–NTU 圖表計算錯誤：\n" + e.message;
+    }
+}
+
+/* ============================================
+   Modal：流體性質表
+============================================ */
+function showFluidProps() {
+    document.getElementById("fluidModal").style.display = "block";
+}
+function closeModal() {
+    document.getElementById("fluidModal").style.display = "none";
+}
 </script>
+
 </body>
 </html>
+
